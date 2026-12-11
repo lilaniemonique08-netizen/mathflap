@@ -1,0 +1,62 @@
+{
+  "entities": {
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "A player's personal best Math Flap score published to the shared arcade leaderboard (zero PII).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the player who owns this leaderboard entry.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Public arcade nickname shown on the leaderboard.",
+          "minLength": 1,
+          "maxLength": 24
+        },
+        "score": {
+          "type": "integer",
+          "description": "Player's highest verified game score."
+        },
+        "tier": {
+          "type": "string",
+          "description": "Difficulty tier reached at that high score.",
+          "enum": ["Beginner", "Easy", "Medium", "Hard"]
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Explicitly marks the record as non-PII public leaderboard data."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the player first joined the leaderboard."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the player last set a new best score."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "score",
+        "tier",
+        "isPublic",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/leaderboard/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Stores one personal-best leaderboard entry per authenticated player, keyed by userId."
+    }
+  }
+}
