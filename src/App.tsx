@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { onAuthStateChanged, User } from 'firebase/auth';
-import { Volume2, VolumeX, Play, RotateCcw, Trophy } from 'lucide-react';
+import { Volume2, VolumeX, Play, RotateCcw, Trophy, Heart } from 'lucide-react';
 import { LeaderboardModal } from './components/LeaderboardModal';
+import { SupportModal } from './components/SupportModal';
 import { auth } from './game/firebase';
 import {
   fetchPlayerEntry,
@@ -99,6 +100,7 @@ export default function App() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [muted, setMuted] = useState<boolean>(() => soundEngine.isMuted());
   const [leaderboardOpen, setLeaderboardOpen] = useState(false);
+  const [supportOpen, setSupportOpen] = useState(false);
   const [authReady, setAuthReady] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [nickname, setNickname] = useState<string>(() => loadNickname());
@@ -395,7 +397,7 @@ export default function App() {
   // Keyboard controls (Space / ArrowUp / W)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (leaderboardOpen) return;
+      if (leaderboardOpen || supportOpen) return;
       if (
         e.target instanceof HTMLInputElement ||
         e.target instanceof HTMLTextAreaElement
@@ -433,7 +435,7 @@ export default function App() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [flapBird, leaderboardOpen, startNewGame]);
+  }, [flapBird, leaderboardOpen, startNewGame, supportOpen]);
 
   // Main 60fps requestAnimationFrame physics & render loop
   useEffect(() => {
@@ -789,15 +791,26 @@ export default function App() {
             </div>
 
             {hud.status !== 'PLAYING' && hud.status !== 'STUNNED' && (
-              <button
-                type="button"
-                onClick={() => setLeaderboardOpen(true)}
-                aria-label="Open leaderboard"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs sm:text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-amber-400 cursor-pointer whitespace-nowrap shrink-0"
-              >
-                <Trophy className="w-3.5 h-3.5 text-amber-400" />
-                <span className="hidden sm:inline">Leaderboard</span>
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={() => setLeaderboardOpen(true)}
+                  aria-label="Open leaderboard"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs sm:text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-amber-400 cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  <Trophy className="w-3.5 h-3.5 text-amber-400" />
+                  <span className="hidden sm:inline">Leaderboard</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSupportOpen(true)}
+                  aria-label="Open feedback and support"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs sm:text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-amber-400 cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  <Heart className="w-3.5 h-3.5 text-amber-400" />
+                  <span className="hidden sm:inline">Support</span>
+                </button>
+              </>
             )}
 
             <button
@@ -939,6 +952,16 @@ export default function App() {
             </div>
           )}
         </div>
+
+        <footer className="flex items-center justify-center gap-3 text-xs text-slate-400 pt-0.5">
+          <button
+            type="button"
+            onClick={() => setSupportOpen(true)}
+            className="hover:text-slate-200 underline underline-offset-4 decoration-slate-700 hover:decoration-slate-400 transition-colors cursor-pointer whitespace-nowrap"
+          >
+            Send Feedback &amp; Support Developer
+          </button>
+        </footer>
       </div>
 
       <LeaderboardModal
@@ -950,6 +973,11 @@ export default function App() {
         initialNickname={nickname}
         onNicknameChange={handleNicknameChange}
         onCloudScoreSynced={handleCloudScoreSynced}
+      />
+
+      <SupportModal
+        isOpen={supportOpen}
+        onClose={() => setSupportOpen(false)}
       />
     </div>
   );

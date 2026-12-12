@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { FirebaseError } from 'firebase/app';
 import { User } from 'firebase/auth';
 import { RefreshCw, Trophy, X, LogIn, LogOut, Check } from 'lucide-react';
 import {
@@ -21,6 +22,31 @@ interface LeaderboardModalProps {
   onCloudScoreSynced: (cloudBest: number) => void;
 }
 
+function formatAuthError(err: unknown): string | null {
+  if (err instanceof FirebaseError) {
+    switch (err.code) {
+      case 'auth/popup-closed-by-user':
+      case 'auth/cancelled-popup-request':
+        return null;
+      case 'auth/popup-blocked':
+        return 'Popup was blocked by your browser. Allow popups for this site or open the app in a new tab, then try again.';
+      case 'auth/unauthorized-domain':
+        return `Domain "${window.location.hostname}" is not authorized in Firebase Auth. Add it under Authentication → Settings → Authorized domains.`;
+      case 'auth/operation-not-allowed':
+        return 'Google Sign-In is not enabled in Firebase Console (Authentication → Sign-in method).';
+      case 'auth/network-request-failed':
+        return 'Network error during sign-in. Check your connection and try again.';
+      default:
+        return `Sign-in failed (${err.code}). Please try again.`;
+    }
+  }
+  const msg = err instanceof Error ? err.message : String(err);
+  if (msg.includes('popup-closed-by-user') || msg.includes('cancelled-popup-request')) {
+    return null;
+  }
+  return `Sign-in failed: ${msg || 'Please try again.'}`;
+}
+
 export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
   isOpen,
   onClose,
@@ -33,7 +59,8 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
 }) => {
   const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
   const [loading, setLoading] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [listError, setListError] = useState<string | null>(null);
+  const [authError, setAuthError] = useState<string | null>(null);
   const [nicknameInput, setNicknameInput] = useState(initialNickname);
   const [savingName, setSavingName] = useState(false);
   const [saveNotice, setSaveNotice] = useState<string | null>(null);
@@ -45,7 +72,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
 
   const loadLeaderboard = useCallback(async () => {
     setLoading(true);
-    setErrorMsg(null);
+    setListError(null);
     try {
       const list = await fetchLeaderboardTop(20);
       setEntries(list);
@@ -58,9 +85,9 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
     } catch (err) {
       const raw = err instanceof Error ? err.message : '';
       if (raw.toLowerCase().includes('quota')) {
-        setErrorMsg('Daily database quota reached. Please try again tomorrow.');
+        setListError('Daily database quota reached. Please try again tomorrow.');
       } else {
-        setErrorMsg('Unable to load leaderboard right now. Please try again.');
+        setListError('Unable to load leaderboard right now. Please try again.');
       }
     } finally {
       setLoading(false);
@@ -70,6 +97,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
   useEffect(() => {
     if (isOpen) {
       setSaveNotice(null);
+      setAuthError(null);
       void loadLeaderboard();
     }
   }, [isOpen, loadLeaderboard]);
@@ -89,10 +117,22 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
 
   const handleSignIn = async () => {
     setAuthBusy(true);
-    setErrorMsg(null);
+    setAuthError(null);
     setSaveNotice(null);
+
+    let signedUser: User;
     try {
-      const signedUser = await signInWithGoogle();
+      signedUser = await signInWithGoogle();
+    } catch (err) {
+      const friendly = formatAuthError(err);
+      if (friendly) {
+        setAuthError(friendly);
+      }
+      setAuthBusy(false);
+      return;
+    }
+
+    try {
       const defaultName = sanitizeDisplayName(
         nicknameInput || signedUser.displayName || 'Player'
       );
@@ -115,8 +155,10 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
       await loadLeaderboard();
     } catch (err) {
       const msg = err instanceof Error ? err.message : '';
-      if (!msg.includes('popup-closed-by-user')) {
-        setErrorMsg('Sign-in was interrupted or blocked. Please try again.');
+      if (msg.toLowerCase().includes('quota')) {
+        setAuthError('Daily database quota reached. Score saved locally.');
+      } else {
+        setAuthError('Signed in, but could not sync score right now.');
       }
     } finally {
       setAuthBusy(false);
@@ -125,6 +167,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
 
   const handleSignOut = async () => {
     setAuthBusy(true);
+    setAuthError(null);
     setSaveNotice(null);
     try {
       await signOutUser();
@@ -141,7 +184,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
     onNicknameChange(safeName);
     setSavingName(true);
     setSaveNotice(null);
-    setErrorMsg(null);
+    setAuthError(null);
     try {
       const res = await submitBestScore({
         uid: user.uid,
@@ -152,7 +195,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
       setSaveNotice(`Saved as "${res.displayName}" · Best ${res.savedScore}`);
       await loadLeaderboard();
     } catch {
-      setErrorMsg('Could not update your leaderboard profile.');
+      setAuthError('Could not update your leaderboard profile.');
     } finally {
       setSavingName(false);
     }
@@ -275,13 +318,19 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
               </button>
             </div>
           )}
+
+          {authError && (
+            <p className="mt-2.5 text-xs text-red-400 leading-relaxed">
+              {authError}
+            </p>
+          )}
         </div>
 
         {/* Ranked Scores List */}
         <div className="flex-1 overflow-y-auto px-5 py-3">
-          {errorMsg ? (
+          {listError ? (
             <div className="py-10 text-center">
-              <p className="text-sm text-red-400">{errorMsg}</p>
+              <p className="text-sm text-red-400">{listError}</p>
               <button
                 type="button"
                 onClick={() => void loadLeaderboard()}
