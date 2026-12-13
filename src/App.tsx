@@ -953,13 +953,17 @@ export default function App() {
           )}
         </div>
 
-        <footer className="flex items-center justify-center gap-3 text-xs text-slate-400 pt-0.5">
+        <footer className="flex flex-wrap items-center justify-center gap-2 text-xs text-slate-400 pt-0.5">
+          <span>Created by Engr. Caed Mark</span>
+          <span className="text-slate-600" aria-hidden="true">
+            ·
+          </span>
           <button
             type="button"
             onClick={() => setSupportOpen(true)}
             className="hover:text-slate-200 underline underline-offset-4 decoration-slate-700 hover:decoration-slate-400 transition-colors cursor-pointer whitespace-nowrap"
           >
-            Send Feedback &amp; Support Developer
+            Send Feedback &amp; Support
           </button>
         </footer>
       </div>
