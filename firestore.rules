@@ -29,7 +29,7 @@ service cloud.firestore {
     }
 
     function isValidTier(tier) {
-      return tier is string && tier in ['Beginner', 'Easy', 'Medium', 'Hard'];
+      return tier is string && tier in ['Beginner', 'Easy', 'Medium', 'Hard', 'Master'];
     }
 
     function isValidDisplayName(name) {

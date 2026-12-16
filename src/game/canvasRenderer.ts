@@ -385,16 +385,30 @@ function drawGateColumn(
       ctx.stroke();
     }
 
-    // Answer number inside the lane
+    // Answer number inside the lane (auto-scales cleanly for 1 to 7 digits)
     const valueText = String(question.choices[i]);
-    ctx.font =
-      valueText.length >= 3
-        ? '800 24px "JetBrains Mono", monospace'
-        : '800 28px "JetBrains Mono", monospace';
+    const fontSize =
+      valueText.length >= 7
+        ? 15
+        : valueText.length === 6
+          ? 17
+          : valueText.length === 5
+            ? 19
+            : valueText.length === 4
+              ? 22
+              : valueText.length === 3
+                ? 24
+                : 28;
+    ctx.font = `800 ${fontSize}px "JetBrains Mono", monospace`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = isFailedHitLane ? '#7F1D1D' : '#0F172A';
-    ctx.fillText(valueText, innerX + innerW / 2, laneTop + laneH / 2 + 1);
+    ctx.fillText(
+      valueText,
+      innerX + innerW / 2,
+      laneTop + laneH / 2 + 1,
+      cardW - 8
+    );
 
     ctx.restore();
   }

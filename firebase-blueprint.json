@@ -25,7 +25,7 @@
         "tier": {
           "type": "string",
           "description": "Difficulty tier reached at that high score.",
-          "enum": ["Beginner", "Easy", "Medium", "Hard"]
+          "enum": ["Beginner", "Easy", "Medium", "Hard", "Master"]
         },
         "isPublic": {
           "type": "boolean",

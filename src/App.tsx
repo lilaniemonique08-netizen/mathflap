@@ -12,6 +12,8 @@ import {
 import {
   generateMathQuestion,
   getDifficultyTier,
+  getGateSpacing,
+  getScrollSpeed,
 } from './game/mathGenerator';
 import { renderGameFrame } from './game/canvasRenderer';
 import { soundEngine } from './game/soundEngine';
@@ -244,10 +246,12 @@ export default function App() {
     sim.lastCorrectLane = undefined;
     sim.missedInfo = null;
 
-    // Pre-populate 3 well-spaced columns ahead
+    // Pre-populate 3 well-spaced columns ahead using progressive spacing
+    const gap1 = getGateSpacing(1);
+    const gap2 = getGateSpacing(2);
     spawnGateAt(firstGateX);
-    spawnGateAt(firstGateX + GAME_CONFIG.GATE_SPACING);
-    spawnGateAt(firstGateX + GAME_CONFIG.GATE_SPACING * 2);
+    spawnGateAt(firstGateX + gap1);
+    spawnGateAt(firstGateX + gap1 + gap2);
 
     setCloudStatusMsg(null);
     soundEngine.playFlap();
@@ -501,11 +505,7 @@ export default function App() {
         sim.bird.wingPhase += dt * 11;
       } else if (sim.status === 'PLAYING') {
         sim.bird.x = activeBirdX;
-        // Horizontal scroll speed scales gently, then faster at Score 20+
-        const scrollSpeed =
-          sim.score < 20
-            ? GAME_CONFIG.BASE_SCROLL_SPEED + sim.score * 1.15
-            : Math.min(245, 194 + (sim.score - 20) * 2.2);
+        const scrollSpeed = getScrollSpeed(sim.score);
 
         sim.scrollDistance += scrollSpeed * dt;
 
@@ -545,8 +545,9 @@ export default function App() {
         }
         while (sim.gates.length < 3) {
           const lastGate = sim.gates[sim.gates.length - 1];
+          const spacing = getGateSpacing(sim.gateCounter);
           const nextX = lastGate
-            ? lastGate.x + GAME_CONFIG.GATE_SPACING
+            ? lastGate.x + spacing
             : GAME_CONFIG.FIRST_GATE_X;
           spawnGateAt(nextX);
         }
