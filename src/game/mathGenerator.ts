@@ -32,36 +32,36 @@ export function getDifficultyTier(score: number): DifficultyTier {
  */
 export function getScrollSpeed(score: number): number {
   if (score < 20) {
-    return 154 + score * 0.8; // 154 -> 169 px/s
+    return 142 + score * 0.7; // 142 -> 155 px/s
   }
   if (score < 35) {
-    return 170 + (score - 20) * 0.8; // 170 -> 182 px/s
+    return 156 + (score - 20) * 0.6; // 156 -> 164 px/s
   }
   if (score < 50) {
-    return 183 + (score - 35) * 0.6; // 183 -> 192 px/s
+    return 165 + (score - 35) * 0.5; // 165 -> 172 px/s
   }
-  return Math.min(198, 192 + (score - 50) * 0.3);
+  return Math.min(178, 172 + (score - 50) * 0.3);
 }
 
 /**
  * Horizontal distance (px) before the gate at `gateIndex`.
  * Gradually widens as difficulty climbs so time-to-answer (spacing / speed)
- * increases from ~3.1s (Beginner) up to ~5.4s (Master).
+ * increases from ~3.9s (Beginner) up to ~7.2s (Master).
  */
 export function getGateSpacing(gateIndex: number): number {
   if (gateIndex < 10) {
-    return 480 + gateIndex * 4; // 480 -> 516 px (~3.1s)
+    return 560 + gateIndex * 6; // 560 -> 614 px (~3.9s -> 4.1s)
   }
   if (gateIndex < 20) {
-    return 520 + (gateIndex - 10) * 5; // 520 -> 565 px (~3.3s)
+    return 630 + (gateIndex - 10) * 6; // 630 -> 684 px (~4.2s -> 4.4s)
   }
   if (gateIndex < 35) {
-    return 610 + (gateIndex - 20) * 10; // 610 -> 750 px (~3.6s -> 4.1s)
+    return 740 + (gateIndex - 20) * 11; // 740 -> 894 px (~4.7s -> 5.5s)
   }
   if (gateIndex < 50) {
-    return 780 + (gateIndex - 35) * 10; // 780 -> 920 px (~4.2s -> 4.8s)
+    return 930 + (gateIndex - 35) * 12; // 930 -> 1098 px (~5.6s -> 6.4s)
   }
-  return Math.min(1080, 940 + (gateIndex - 50) * 8); // 940 -> 1080 px (~4.9s -> 5.5s)
+  return Math.min(1280, 1130 + (gateIndex - 50) * 10); // 1130 -> 1280 px (~6.6s -> 7.2s)
 }
 
 function buildDistractors(
